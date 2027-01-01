@@ -10,6 +10,7 @@ URL=f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=xlsx"
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data.js"
 ALLOWED={"istent_theboyz","theboyz_officl","jakeybaee2","kebean.moon","eric.sohn22","officl_theboyz","leesangyeon_hq"}
+REQUIRED_ACCOUNTS={"officl_theboyz","leesangyeon_hq"}
 ALIASES={
  "date":{"data","data (yymmdd)","data (yymmdd","data yymmdd","date","upload date","data dodania"},
  "description":{"opis tiktoka","opis","description","caption"},
@@ -100,6 +101,9 @@ def main():
    items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})
  unique={x["tiktokId"]:x for x in items};items=list(unique.values());items.sort(key=lambda x:(x["date"],x["tiktokId"]),reverse=True)
  if not items:raise RuntimeError("No TikTok rows found. data.js was not changed.")
+ missing=REQUIRED_ACCOUNTS-{x["account"] for x in items}
+ if missing:
+  raise RuntimeError(f"No importable video rows found for {', '.join(sorted(missing))}. data.js was not changed; check the account and YouTube link columns.")
  payload={"sourceSpreadsheet":f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit","videos":items}
  text=json.dumps(payload,ensure_ascii=False,separators=(",",":"),).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
  OUT.write_text("window.TIKTOK_ARCHIVE_DATA="+text+";\n",encoding="utf-8")

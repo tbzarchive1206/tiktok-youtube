@@ -12,13 +12,16 @@ class ImportTests(unittest.TestCase):
   wb=Workbook();ws=wb.active
   ws.append(['Data (YYMMDD)',header,'Link TikTok'])
   ws.append(['190106','Hyunjae, Hwall','https://www.tiktok.com/@istent_theboyz/video/6643290671404813570'])
+  ws.append(['260101','Sangyeon','https://www.tiktok.com/@officl_theboyz/video/7000000000000000001'])
+  ws.append(['260102','Sangyeon','https://www.tiktok.com/@leesangyeon_hq/video/7000000000000000002'])
   b=io.BytesIO();wb.save(b);return b.getvalue()
  def test_column_import_and_date(self):
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js'
    with patch.object(sync,'OUT',out), patch.object(sync.urllib.request,'urlopen',return_value=io.BytesIO(self.workbook())):
     sync.main()
-   video=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos'][0]
+   videos=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos']
+   video=next(item for item in videos if item['tiktokId']=='6643290671404813570')
    self.assertEqual(video['members'],['Hyunjae','Hwall'])
    self.assertEqual(video['date'],'2019-01-06')
  def test_new_accounts_are_imported(self):
@@ -37,12 +40,14 @@ class ImportTests(unittest.TestCase):
   wb=Workbook();ws=wb.active
   ws.append(['DATA (YYMMDD','Członkowie THE BOYZ','Link TikTok','Link Youtube'])
   ws.append(['260101','Sangyeon','https://www.instagram.com/reel/CGGOHDXhhK-/','https://youtube.com/embed/AbCdEfGhIjK'])
+  ws.append(['260102','Sangyeon','https://www.tiktok.com/@leesangyeon_hq/video/7000000000000000002','https://youtu.be/QwErTyUiOp1'])
   b=io.BytesIO();wb.save(b)
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js'
    with patch.object(sync,'OUT',out), patch.object(sync.urllib.request,'urlopen',return_value=io.BytesIO(b.getvalue())):
     sync.main()
-   video=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos'][0]
+   videos=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos']
+   video=next(item for item in videos if item['account']=='officl_theboyz')
    self.assertEqual(video['account'],'officl_theboyz')
    self.assertEqual(video['tiktokId'],'AbCdEfGhIjK')
    self.assertEqual(video['youtubeUrl'],'https://youtube.com/shorts/AbCdEfGhIjK')
