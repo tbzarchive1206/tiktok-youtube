@@ -31,6 +31,10 @@ def cols(headers):
 
 def tid(url):
  m=re.search(r"/video/(\d+)",url);return m.group(1) if m else ""
+def youtubeid(url):
+ m=re.search(r"(?:youtube\.com/(?:shorts/|watch\?v=)|youtu\.be/)([A-Za-z0-9_-]{11})",url,re.I);return m.group(1) if m else ""
+def instagram(url):
+ return bool(re.search(r"(?:^|//)(?:www\.)?instagram\.com(?:/|$)",url,re.I))
 def account(url):
  m=re.search(r"tiktok\.com/@([^/?#]+)",url,re.I);return m.group(1) if m else ""
 def parsedate(v,id_):
@@ -66,10 +70,13 @@ def main():
   for row in rows[header_i+1:]:
    def get(k):
     i=cmap.get(k);return cell_value(row[i]) if i is not None and i<len(row) else ""
-   tt=get("tiktok");id_=tid(tt);acc=account(tt)
+   tt=get("tiktok");yt=get("youtube");id_=tid(tt) or youtubeid(yt);acc=account(tt)
+   # The official account's Instagram post links are stored in the old TikTok column.
+   # YouTube supplies the stable video ID for those rows.
+   if not acc and instagram(tt) and yt:acc="officl_theboyz"
    if not id_ or acc not in ALLOWED:continue
    date,year,code=parsedate(get("date"),id_)
-   items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":get("youtube"),"driveUrl":get("drive")})
+   items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})
  unique={x["tiktokId"]:x for x in items};items=list(unique.values());items.sort(key=lambda x:(x["date"],x["tiktokId"]),reverse=True)
  if not items:raise RuntimeError("No TikTok rows found. data.js was not changed.")
  payload={"sourceSpreadsheet":f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit","videos":items}

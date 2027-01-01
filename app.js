@@ -20,7 +20,7 @@ const COPY = {
   reset: "RESET",
   empty: "TRY CHANGING THE FILTERS.",
   loadMore: "LOAD MORE ↓",
-  original: "Original on TikTok →",
+  original: "Original post →",
   download: "Download from Google Drive ↓",
   youtubeMissing: "YouTube upload pending",
   mainArchive: "MAIN ARCHIVE",

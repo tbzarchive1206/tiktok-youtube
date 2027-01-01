@@ -33,6 +33,19 @@ class ImportTests(unittest.TestCase):
     sync.main()
    videos=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos']
    self.assertEqual({video['account'] for video in videos},{'officl_theboyz','leesangyeon_hq'})
+ def test_official_instagram_post_uses_youtube_id(self):
+  wb=Workbook();ws=wb.active
+  ws.append(['Data (YYMMDD)','Członkowie THE BOYZ','Link TikTok','Link Youtube'])
+  ws.append(['270103','Sangyeon','https://www.instagram.com/reel/ABC123/','https://youtube.com/shorts/AbCdEfGhIjK'])
+  b=io.BytesIO();wb.save(b)
+  with tempfile.TemporaryDirectory() as d:
+   out=Path(d)/'data.js'
+   with patch.object(sync,'OUT',out), patch.object(sync.urllib.request,'urlopen',return_value=io.BytesIO(b.getvalue())):
+    sync.main()
+   video=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos'][0]
+   self.assertEqual(video['account'],'officl_theboyz')
+   self.assertEqual(video['tiktokId'],'AbCdEfGhIjK')
+   self.assertEqual(video['youtubeUrl'],'https://youtube.com/shorts/AbCdEfGhIjK')
  def test_missing_column_preserves_data(self):
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js';out.write_text('original')
