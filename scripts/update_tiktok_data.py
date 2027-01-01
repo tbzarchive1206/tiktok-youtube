@@ -1,7 +1,7 @@
 """Build data.js from the public Google Sheet every six hours."""
 from __future__ import annotations
 import io,json,re,urllib.request
-from datetime import datetime
+from datetime import datetime,timedelta
 from pathlib import Path
 from openpyxl import load_workbook
 
@@ -37,7 +37,16 @@ def instagram(url):
  return bool(re.search(r"(?:^|//)(?:www\.)?instagram\.com(?:/|$)",url,re.I))
 def account(url):
  m=re.search(r"tiktok\.com/@([^/?#]+)",url,re.I);return m.group(1) if m else ""
-def parsedate(v,id_):
+def instagramdate(url):
+ m=re.search(r"instagram\.com/(?:p|reel|tv)/([A-Za-z0-9_-]+)",url,re.I)
+ if not m:return None
+ alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";media_id=0
+ for char in m.group(1):
+  media_id=media_id*64+alphabet.index(char)
+ millis=(media_id>>23)+1314220021721
+ try:return datetime.utcfromtimestamp(millis/1000)
+ except (OverflowError,OSError,ValueError):return None
+def parsedate(v,id_,post_url=""):
  if isinstance(v,datetime):d=v
  else:
   s=re.sub(r"\D","",str(v or ""));d=None
@@ -45,9 +54,16 @@ def parsedate(v,id_):
    if len(s)==l:
     try:d=datetime.strptime(s,fmt);break
     except ValueError:pass
+  if d is None and s.isdigit() and len(s)>=4:
+   try:
+    # Google Sheets may export an unformatted date as an Excel serial number.
+    serial=int(s)
+    if 20000<=serial<=80000:d=datetime(1899,12,30)+timedelta(days=serial)
+   except (OverflowError,ValueError):pass
   if d is None and id_.isdigit():
    try:d=datetime.utcfromtimestamp(int(id_)>>32)
    except Exception:pass
+  if d is None:d=instagramdate(post_url)
  return (d.strftime("%Y-%m-%d"),d.year,d.strftime("%y%m%d")) if d else ("",0,"")
 def memberlist(v):return [x.strip() for x in re.split(r"[,;/|\n]+",str(v or "")) if x.strip()]
 
@@ -75,7 +91,7 @@ def main():
    # YouTube supplies the stable video ID for those rows.
    if not acc and instagram(tt) and yt:acc="officl_theboyz"
    if not id_ or acc not in ALLOWED:continue
-   date,year,code=parsedate(get("date"),id_)
+   date,year,code=parsedate(get("date"),tid(tt) or "",tt)
    items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})
  unique={x["tiktokId"]:x for x in items};items=list(unique.values());items.sort(key=lambda x:(x["date"],x["tiktokId"]),reverse=True)
  if not items:raise RuntimeError("No TikTok rows found. data.js was not changed.")

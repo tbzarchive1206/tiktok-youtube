@@ -46,6 +46,7 @@ class ImportTests(unittest.TestCase):
    self.assertEqual(video['account'],'officl_theboyz')
    self.assertEqual(video['tiktokId'],'AbCdEfGhIjK')
    self.assertEqual(video['youtubeUrl'],'https://youtube.com/shorts/AbCdEfGhIjK')
+   self.assertEqual(video['date'],'2020-10-08')
  def test_missing_column_preserves_data(self):
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js';out.write_text('original')
