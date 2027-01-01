@@ -9,7 +9,7 @@ SHEET_ID="1C0DP7DKN5QCO5GXdNDWYmvuK8RtGEkYp"
 URL=f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=xlsx"
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data.js"
-ALLOWED={"istent_theboyz","theboyz_officl","jakeybaee2","kebean.moon","eric.sohn22"}
+ALLOWED={"istent_theboyz","theboyz_officl","jakeybaee2","kebean.moon","eric.sohn22","officl_theboyz","leesangyeon_hq"}
 ALIASES={
  "date":{"data","data (yymmdd)","date","upload date","data dodania"},
  "description":{"opis tiktoka","opis","description","caption"},

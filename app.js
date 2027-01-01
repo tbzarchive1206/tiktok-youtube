@@ -1,6 +1,6 @@
 const VIDEOS = Array.isArray(window.TIKTOK_ARCHIVE_DATA?.videos) ? window.TIKTOK_ARCHIVE_DATA.videos : [];
 const PAGE_SIZE = 16;
-const ACCOUNTS = ["istent_theboyz", "theboyz_officl", "jakeybaee2", "kebean.moon", "eric.sohn22"];
+const ACCOUNTS = ["istent_theboyz", "theboyz_officl", "jakeybaee2", "kebean.moon", "eric.sohn22", "officl_theboyz", "leesangyeon_hq"];
 
 const COPY = {
   videos: "VIDEOS",
