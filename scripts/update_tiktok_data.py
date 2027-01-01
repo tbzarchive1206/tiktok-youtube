@@ -15,6 +15,7 @@ ALIASES={
  "description":{"opis tiktoka","opis","description","caption"},
  "hashtags":{"hashtagi","hashtags","tags"},
  "members":{"czlonkowie the boyz","członkowie the boyz","czlonkowie","członkowie","members","member"},
+ "account":{"konto","konto tiktok","konto TikTok","account","tiktok account","profil","profil tiktok"},
  "tiktok":{"link tiktok","link do tiktoka","tiktok url","tiktok link","tiktok"},
  "youtube":{"link youtube","link do youtube","youtube","youtube url","youtube link","link youtube shorts"},
  "drive":{"link google drive","google drive","google drive link","drive","drive link","link drive","link do google drive","link do pobrania","download link"}
@@ -32,11 +33,15 @@ def cols(headers):
 def tid(url):
  m=re.search(r"/video/(\d+)",url);return m.group(1) if m else ""
 def youtubeid(url):
- m=re.search(r"(?:youtube\.com/(?:shorts/|watch\?v=)|youtu\.be/)([A-Za-z0-9_-]{11})",url,re.I);return m.group(1) if m else ""
+ m=re.search(r"(?:youtube(?:-nocookie)?\.com/(?:shorts/|embed/|v/)|youtube(?:-nocookie)?\.com/watch\?(?:[^#]*&)?v=|youtu\.be/)([A-Za-z0-9_-]{11})",url,re.I);return m.group(1) if m else ""
 def instagram(url):
  return bool(re.search(r"(?:^|//)(?:www\.)?instagram\.com(?:/|$)",url,re.I))
 def account(url):
- m=re.search(r"tiktok\.com/@([^/?#]+)",url,re.I);return m.group(1) if m else ""
+ m=re.search(r"tiktok\.com/@([^/?#]+)",url,re.I);return m.group(1).lower() if m else ""
+def instagram_account(url):
+ m=re.search(r"instagram\.com/([A-Za-z0-9._]+)/?(?:\?|#|$)",url,re.I)
+ if not m or m.group(1).lower() in {"p","reel","tv","stories","explore"}:return ""
+ return m.group(1).lower()
 def instagramdate(url):
  m=re.search(r"instagram\.com/(?:p|reel|tv)/([A-Za-z0-9_-]+)",url,re.I)
  if not m:return None
@@ -86,10 +91,10 @@ def main():
   for row in rows[header_i+1:]:
    def get(k):
     i=cmap.get(k);return cell_value(row[i]) if i is not None and i<len(row) else ""
-   tt=get("tiktok");yt=get("youtube");id_=tid(tt) or youtubeid(yt);acc=account(tt)
+   tt=get("tiktok");yt=get("youtube");id_=tid(tt) or youtubeid(yt);acc=account(tt) or get("account").strip().lstrip("@").lower()
    # The official account's Instagram post links are stored in the old TikTok column.
    # YouTube supplies the stable video ID for those rows.
-   if not acc and instagram(tt) and yt:acc="officl_theboyz"
+   if not acc and instagram(tt):acc=instagram_account(tt) or ("officl_theboyz" if yt else "")
    if not id_ or acc not in ALLOWED:continue
    date,year,code=parsedate(get("date"),tid(tt) or "",tt)
    items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})

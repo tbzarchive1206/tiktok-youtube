@@ -36,7 +36,7 @@ class ImportTests(unittest.TestCase):
  def test_official_instagram_post_uses_youtube_id(self):
   wb=Workbook();ws=wb.active
   ws.append(['Data (YYMMDD)','Członkowie THE BOYZ','Link TikTok','Link Youtube'])
-  ws.append(['270103','Sangyeon','https://www.instagram.com/reel/ABC123/','https://youtube.com/shorts/AbCdEfGhIjK'])
+  ws.append(['','Sangyeon','https://www.instagram.com/reel/CGGOHDXhhK-/','https://youtube.com/embed/AbCdEfGhIjK'])
   b=io.BytesIO();wb.save(b)
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js'
