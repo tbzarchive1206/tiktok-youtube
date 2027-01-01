@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data.js"
 ALLOWED={"istent_theboyz","theboyz_officl","jakeybaee2","kebean.moon","eric.sohn22","officl_theboyz","leesangyeon_hq"}
 ALIASES={
- "date":{"data","data (yymmdd)","date","upload date","data dodania"},
+ "date":{"data","data (yymmdd)","data (yymmdd","data yymmdd","date","upload date","data dodania"},
  "description":{"opis tiktoka","opis","description","caption"},
  "hashtags":{"hashtagi","hashtags","tags"},
  "members":{"czlonkowie the boyz","członkowie the boyz","czlonkowie","członkowie","members","member"},

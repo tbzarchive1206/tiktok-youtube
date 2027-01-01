@@ -35,8 +35,8 @@ class ImportTests(unittest.TestCase):
    self.assertEqual({video['account'] for video in videos},{'officl_theboyz','leesangyeon_hq'})
  def test_official_instagram_post_uses_youtube_id(self):
   wb=Workbook();ws=wb.active
-  ws.append(['Data (YYMMDD)','Członkowie THE BOYZ','Link TikTok','Link Youtube'])
-  ws.append(['','Sangyeon','https://www.instagram.com/reel/CGGOHDXhhK-/','https://youtube.com/embed/AbCdEfGhIjK'])
+  ws.append(['DATA (YYMMDD','Członkowie THE BOYZ','Link TikTok','Link Youtube'])
+  ws.append(['260101','Sangyeon','https://www.instagram.com/reel/CGGOHDXhhK-/','https://youtube.com/embed/AbCdEfGhIjK'])
   b=io.BytesIO();wb.save(b)
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js'
@@ -46,7 +46,8 @@ class ImportTests(unittest.TestCase):
    self.assertEqual(video['account'],'officl_theboyz')
    self.assertEqual(video['tiktokId'],'AbCdEfGhIjK')
    self.assertEqual(video['youtubeUrl'],'https://youtube.com/shorts/AbCdEfGhIjK')
-   self.assertEqual(video['date'],'2020-10-08')
+   self.assertEqual(video['date'],'2026-01-01')
+   self.assertEqual(video['dateCode'],'260101')
  def test_missing_column_preserves_data(self):
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js';out.write_text('original')
