@@ -1,6 +1,6 @@
 const VIDEOS = Array.isArray(window.TIKTOK_ARCHIVE_DATA?.videos) ? window.TIKTOK_ARCHIVE_DATA.videos : [];
 const PAGE_SIZE = 16;
-const ACCOUNTS = ["istent_theboyz", "theboyz_officl", "jakeybaee2", "kebean.moon", "eric.sohn22", "officl_theboyz", "leesangyeon_hq"];
+
 
 const COPY = {
   videos: "VIDEOS",
@@ -11,6 +11,7 @@ const COPY = {
   account: "ACCOUNT",
   member: "MEMBER",
   year: "YEAR",
+  category: "CATEGORY",
   sort: "SORT",
   allAccounts: "ALL ACCOUNTS",
   allMembers: "ALL MEMBERS",
@@ -43,7 +44,7 @@ const MEMBER_OPTIONS = [
   { value: "New", aliases: ["new", "chanhee", "choi chanhee", "뉴", "찬희", "최찬희"] }
 ];
 
-const state = { account: "all", member: "all", year: "all", sort: "newest", shown: PAGE_SIZE };
+const state = { account: [], member: [], category: [], year: [], sort: "newest", shown: PAGE_SIZE };
 const $ = (selector) => document.querySelector(selector);
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const cleanAccount = (value) => String(value || "").replace(/^@/, "").trim();
@@ -107,9 +108,10 @@ function memberMatches(video, selectedMember) {
 
 function filtered() {
   const list = VIDEOS.filter((video) =>
-    (state.account === "all" || cleanAccount(video.account) === state.account)
-    && memberMatches(video, state.member)
-    && (state.year === "all" || String(video.year) === state.year)
+    (!state.account.length || state.account.includes(cleanAccount(video.account)))
+    && (!state.member.length || state.member.some(member => memberMatches(video, member)))
+    && (!state.category.length || members(video.categories).some(category => state.category.includes(category)))
+    && (!state.year.length || state.year.includes(String(video.year)))
   );
   return [...list].sort((a, b) => {
     const comparison = chronology(a).localeCompare(chronology(b));
@@ -120,15 +122,13 @@ function filtered() {
 function headerStats() {
   const years = VIDEOS.map((video) => Number(video.year)).filter(Boolean);
   $("#totalVideos").textContent = VIDEOS.length.toLocaleString("en-US");
-  $("#totalAccounts").textContent = String(new Set(VIDEOS.map((video) => cleanAccount(video.account)).filter(Boolean)).size || ACCOUNTS.length).padStart(2, "0");
+  $("#totalAccounts").textContent = String(new Set(VIDEOS.map((video) => cleanAccount(video.account)).filter(Boolean)).size ).padStart(2, "0");
   if (years.length) $("#yearRange").textContent = `${Math.min(...years)}—${Math.max(...years)}`;
 }
 
 function filterSummary() {
   const active = [];
-  if (state.account !== "all") active.push(`@${state.account}`);
-  if (state.member !== "all") active.push(MEMBER_OPTIONS.find((member) => member.value === state.member)?.value || state.member);
-  if (state.year !== "all") active.push(state.year);
+  active.push(...state.account.map(account => `@${account}`), ...state.member, ...state.category, ...state.year);
   return active.join(" / ");
 }
 
@@ -164,20 +164,33 @@ function resetPage() {
   render();
 }
 
-$("#accountFilter").addEventListener("change", (event) => { state.account = event.target.value; resetPage(); });
-$("#memberFilter").addEventListener("change", (event) => { state.member = event.target.value; resetPage(); });
-$("#yearFilter").addEventListener("change", (event) => { state.year = event.target.value; resetPage(); });
+function setupFilters() {
+  const options = {
+    account: [...new Set(VIDEOS.map(video => cleanAccount(video.account)).filter(Boolean))].sort(),
+    member: MEMBER_OPTIONS.map(member => member.value),
+    category: [...new Set(VIDEOS.flatMap(video => members(video.categories)))].sort(),
+    year: [...new Set(VIDEOS.map(video => String(video.year || "")).filter(Boolean))].sort().reverse()
+  };
+  for (const [key, values] of Object.entries(options)) {
+    const container = $("#" + key + "Filter");
+    container.innerHTML = values.map(value => '<label><input type="checkbox" value="' + esc(value) + '"><span>' + esc(key === "account" ? "@" + value : value) + '</span></label>').join("");
+    if (!values.length) container.textContent = "No options yet";
+    container.addEventListener("change", () => {
+      state[key] = [...container.querySelectorAll("input:checked")].map(input => input.value);
+      resetPage();
+    });
+  }
+}
 $("#sortFilter").addEventListener("change", (event) => { state.sort = event.target.value; resetPage(); });
 $("#resetFilters").addEventListener("click", () => {
-  Object.assign(state, { account: "all", member: "all", year: "all", sort: "newest", shown: PAGE_SIZE });
-  $("#accountFilter").value = "all";
-  $("#memberFilter").value = "all";
-  $("#yearFilter").value = "all";
+  Object.assign(state, { account: [], member: [], category: [], year: [], sort: "newest", shown: PAGE_SIZE });
+  document.querySelectorAll(".filter-options input").forEach(input => { input.checked = false; });
   $("#sortFilter").value = "newest";
   render();
 });
 $("#loadMore").addEventListener("click", () => { state.shown += PAGE_SIZE; render(); });
 
+setupFilters();
 applyEnglishInterface();
 headerStats();
 render();

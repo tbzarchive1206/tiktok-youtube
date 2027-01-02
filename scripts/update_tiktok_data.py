@@ -1,7 +1,7 @@
 """Build data.js from the public Google Sheet every six hours."""
 from __future__ import annotations
 import io,json,re,urllib.request
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from openpyxl import load_workbook
 
@@ -9,10 +9,9 @@ SHEET_ID="1C0DP7DKN5QCO5GXdNDWYmvuK8RtGEkYp"
 URL=f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/export?format=xlsx"
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data.js"
-ALLOWED={"istent_theboyz","theboyz_officl","jakeybaee2","kebean.moon","eric.sohn22","officl_theboyz","leesangyeon_hq"}
-REQUIRED_ACCOUNTS={"officl_theboyz","leesangyeon_hq"}
 ALIASES={
  "date":{"data","data (yymmdd)","data (yymmdd","data yymmdd","date","upload date","data dodania"},
+ "categories":{"kategoria","kategorie","category","categories"},
  "description":{"opis tiktoka","opis","description","caption"},
  "hashtags":{"hashtagi","hashtags","tags"},
  "members":{"czlonkowie the boyz","członkowie the boyz","czlonkowie","członkowie","members","member"},
@@ -50,14 +49,19 @@ def instagramdate(url):
  for char in m.group(1):
   media_id=media_id*64+alphabet.index(char)
  millis=(media_id>>23)+1314220021721
- try:return datetime.utcfromtimestamp(millis/1000)
+ try:return datetime.fromtimestamp(millis/1000,timezone.utc)
  except (OverflowError,OSError,ValueError):return None
 def parsedate(v,id_,post_url=""):
  if isinstance(v,datetime):d=v
  else:
-  s=re.sub(r"\D","",str(v or ""));d=None
+  raw=str(int(v) if isinstance(v,(int,float)) and not isinstance(v,bool) and float(v).is_integer() else v or "").strip();d=None
+  for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%d.%m.%Y", "%d/%m/%Y"):
+   try:d=datetime.strptime(raw,fmt);break
+   except ValueError:pass
+  s=re.sub(r"\D","",raw)
+  if len(s)==5:s="0"+s
   for fmt,l in (("%y%m%d",6),("%Y%m%d",8)):
-   if len(s)==l:
+   if d is None and len(s)==l:
     try:d=datetime.strptime(s,fmt);break
     except ValueError:pass
   if d is None and s.isdigit() and len(s)>=4:
@@ -67,7 +71,7 @@ def parsedate(v,id_,post_url=""):
     if 20000<=serial<=80000:d=datetime(1899,12,30)+timedelta(days=serial)
    except (OverflowError,ValueError):pass
   if d is None and id_.isdigit():
-   try:d=datetime.utcfromtimestamp(int(id_)>>32)
+   try:d=datetime.fromtimestamp(int(id_)>>32,timezone.utc)
    except Exception:pass
   if d is None:d=instagramdate(post_url)
  return (d.strftime("%Y-%m-%d"),d.year,d.strftime("%y%m%d")) if d else ("",0,"")
@@ -92,18 +96,16 @@ def main():
   for row in rows[header_i+1:]:
    def get(k):
     i=cmap.get(k);return cell_value(row[i]) if i is not None and i<len(row) else ""
-   tt=get("tiktok");yt=get("youtube");id_=tid(tt) or youtubeid(yt);acc=account(tt) or get("account").strip().lstrip("@").lower()
+   tt=get("tiktok");yt=get("youtube");id_=tid(tt) or youtubeid(yt);acc=get("account").strip().lstrip("@").lower() or account(tt)
    # The official account's Instagram post links are stored in the old TikTok column.
    # YouTube supplies the stable video ID for those rows.
    if not acc and instagram(tt):acc=instagram_account(tt) or ("officl_theboyz" if yt else "")
-   if not id_ or acc not in ALLOWED:continue
-   date,year,code=parsedate(get("date"),tid(tt) or "",tt)
-   items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})
- unique={x["tiktokId"]:x for x in items};items=list(unique.values());items.sort(key=lambda x:(x["date"],x["tiktokId"]),reverse=True)
+   if not id_ or not acc:continue
+   date_value=row[cmap["date"]].value if "date" in cmap else row[0].value
+   date,year,code=parsedate(date_value,"" if acc=="officl_theboyz" else tid(tt), "" if acc=="officl_theboyz" else tt)
+   items.append({"tiktokId":id_,"account":acc,"date":date,"dateCode":code,"year":year,"description":get("description"),"hashtags":get("hashtags"),"members":memberlist(get("members")),"categories":memberlist(get("categories")),"tiktokUrl":tt,"youtubeUrl":yt,"driveUrl":get("drive")})
+ unique={(x["account"],x["tiktokUrl"] or x["tiktokId"]):x for x in items};items=list(unique.values());items.sort(key=lambda x:(x["date"],x["tiktokId"]),reverse=True)
  if not items:raise RuntimeError("No TikTok rows found. data.js was not changed.")
- missing=REQUIRED_ACCOUNTS-{x["account"] for x in items}
- if missing:
-  raise RuntimeError(f"No importable video rows found for {', '.join(sorted(missing))}. data.js was not changed; check the account and YouTube link columns.")
  payload={"sourceSpreadsheet":f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit","videos":items}
  text=json.dumps(payload,ensure_ascii=False,separators=(",",":"),).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
  OUT.write_text("window.TIKTOK_ARCHIVE_DATA="+text+";\n",encoding="utf-8")

@@ -50,9 +50,30 @@ class ImportTests(unittest.TestCase):
    video=next(item for item in videos if item['account']=='officl_theboyz')
    self.assertEqual(video['account'],'officl_theboyz')
    self.assertEqual(video['tiktokId'],'AbCdEfGhIjK')
-   self.assertEqual(video['youtubeUrl'],'https://youtube.com/shorts/AbCdEfGhIjK')
+   self.assertEqual(video['youtubeUrl'],'https://youtube.com/embed/AbCdEfGhIjK')
    self.assertEqual(video['date'],'2026-01-01')
    self.assertEqual(video['dateCode'],'260101')
+ def test_guest_accounts_categories_and_native_dates(self):
+  from datetime import datetime
+  wb=Workbook();ws=wb.active
+  ws.append(['Data (YYMMDD)','Członkowie THE BOYZ','Kategoria','Konto','Link TikTok','Link Youtube'])
+  ws.append([datetime(2026,1,2),'Jacob','Dance; Challenge','guest_account','https://www.tiktok.com/@guest_account/video/7000000000000000003',''])
+  ws.append(['2026-01-03','Sangyeon','Guest','@officl_theboyz','https://www.instagram.com/reel/CGGOHDXhhK-/','https://youtu.be/AbCdEfGhIjK'])
+  b=io.BytesIO();wb.save(b)
+  with tempfile.TemporaryDirectory() as d:
+   out=Path(d)/'data.js'
+   with patch.object(sync,'OUT',out), patch.object(sync.urllib.request,'urlopen',return_value=io.BytesIO(b.getvalue())):
+    sync.main()
+   videos=json.loads(out.read_text(encoding='utf-8').split('=',1)[1].strip().removesuffix(';'))['videos']
+   guest=next(v for v in videos if v['account']=='guest_account')
+   self.assertEqual(guest['categories'],['Dance','Challenge'])
+   self.assertEqual(guest['dateCode'],'260102')
+   self.assertEqual(next(v for v in videos if v['account']=='officl_theboyz')['dateCode'],'260103')
+ def test_date_formats(self):
+  for value in ['260103',260103.0,'2026-01-03','03.01.2026',46025]:
+   self.assertEqual(sync.parsedate(value,'')[2],'260103')
+  self.assertEqual(sync.parsedate('90106','')[2],'090106')
+
  def test_missing_column_preserves_data(self):
   with tempfile.TemporaryDirectory() as d:
    out=Path(d)/'data.js';out.write_text('original')

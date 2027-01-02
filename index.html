@@ -32,36 +32,10 @@
     <section class="controls">
       <div class="section-label"><h2 data-i18n="filters">FILTERS</h2><span>TIKTOK / VIDEO ARCHIVE</span></div>
       <div class="filter-grid">
-        <label><span data-i18n="account">ACCOUNT</span><select id="accountFilter">
-          <option value="all" data-i18n="allAccounts">ALL ACCOUNTS</option>
-          <option value="istent_theboyz">istent_theboyz</option>
-          <option value="theboyz_officl">theboyz_officl</option>
-          <option value="jakeybaee2">jakeybaee2</option>
-          <option value="kebean.moon">kebean.moon</option>
-          <option value="eric.sohn22">eric.sohn22</option>
-          <option value="officl_theboyz">officl_theboyz</option>
-          <option value="leesangyeon_hq">leesangyeon_hq</option>
-        </select></label>
-        <label><span data-i18n="member">MEMBER</span><select id="memberFilter">
-          <option value="all" data-i18n="allMembers">ALL MEMBERS</option>
-          <option value="Sangyeon">SANGYEON</option>
-          <option value="Jacob">JACOB</option>
-          <option value="Younghoon">YOUNGHOON</option>
-          <option value="Hyunjae">HYUNJAE</option>
-          <option value="Juyeon">JUYEON</option>
-          <option value="Kevin">KEVIN</option>
-          <option value="Q">Q</option>
-          <option value="Sunwoo">SUNWOO</option>
-          <option value="Eric">ERIC</option>
-          <option value="Hwall">HWALL (2017 - 2019)</option>
-          <option value="Haknyeon">HAKNYEON (2017 - 2025)</option>
-          <option value="New">NEW (2017 - 2026)</option>
-        </select></label>
-        <label><span data-i18n="year">YEAR</span><select id="yearFilter">
-          <option value="all" data-i18n="allYears">ALL YEARS</option>
-          <option>2019</option><option>2020</option><option>2021</option><option>2022</option>
-          <option>2023</option><option>2024</option><option>2025</option><option>2026</option>
-        </select></label>
+        <details class="multi-filter"><summary data-i18n="account">ACCOUNT</summary><div class="filter-options" id="accountFilter"></div></details>
+        <details class="multi-filter"><summary data-i18n="member">MEMBER</summary><div class="filter-options" id="memberFilter"></div></details>
+        <details class="multi-filter"><summary data-i18n="category">CATEGORY</summary><div class="filter-options" id="categoryFilter"></div></details>
+        <details class="multi-filter"><summary data-i18n="year">YEAR</summary><div class="filter-options" id="yearFilter"></div></details>
         <label><span data-i18n="sort">SORT</span><select id="sortFilter">
           <option value="newest" data-i18n="newest">NEWEST FIRST</option>
           <option value="oldest" data-i18n="oldest">OLDEST FIRST</option>
